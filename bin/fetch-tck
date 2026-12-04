@@ -13,7 +13,7 @@ declare(strict_types=1);
  */
 
 const TCK_REPOSITORY = 'https://github.com/dmn-tck/tck';
-const TCK_COMMIT = '1e349176e5ae689d924a2a2c7a8df25c220d8b07';
+const TCK_COMMIT = 'ce9dbb4fd378cd5e07f38282dd32ad253b22d940';
 const TCK_DIR = 'build/tck';
 
 /**
