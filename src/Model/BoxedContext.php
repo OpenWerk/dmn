@@ -11,7 +11,8 @@ namespace OpenWerk\DecisionModelAndNotation\Model;
 final class BoxedContext implements Expression
 {
     /**
-     * @param list<array{string|null, Expression|null}> $entries [variable name (null = result entry), expression]
+     * @param list<array{0: string|null, 1: Expression|null, 2?: string|null}> $entries
+     *        [variable name (null = result entry), expression, typeRef]
      */
     public function __construct(
         public readonly ?string $id,

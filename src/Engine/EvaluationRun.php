@@ -948,7 +948,8 @@ final class EvaluationRun
         if ($expression instanceof BoxedContext) {
             $context = [];
 
-            foreach ($expression->entries as [$name, $entryExpression]) {
+            foreach ($expression->entries as $entry) {
+                [$name, $entryExpression] = $entry;
                 $value = $entryExpression === null
                     ? null
                     : $this->evaluateExpression($contextName, $entryExpression, $scope->child($context));
@@ -956,6 +957,21 @@ final class EvaluationRun
                 if ($name === null) {
                     // The final result entry is the whole context's value.
                     return $value;
+                }
+
+                // models cached by 1.0.0 have no typeRef here
+                $typeRef = $entry[2] ?? null;
+                [$value, $conforms] = $this->typeChecker->coerce($value, $typeRef);
+
+                if (!$conforms) {
+                    $this->diagnostics->error(
+                        Diagnostic::FEEL_ERROR,
+                        sprintf(
+                            'context entry %s does not conform to its declared type %s',
+                            var_export($name, true),
+                            var_export($typeRef, true),
+                        ),
+                    );
                 }
 
                 $context[$name] = $value;
