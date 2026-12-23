@@ -4,8 +4,8 @@ Thanks for your interest in contributing!
 
 ## Quality gate
 
-Every change must pass the full gate, the same one CI runs on PHP 8.4
-and 8.5:
+Every change must pass the full gate, the same one CI runs on PHP 8.4,
+8.5 and 8.6:
 
 ```bash
 composer install

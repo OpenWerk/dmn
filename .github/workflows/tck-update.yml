@@ -46,7 +46,7 @@ jobs:
         if: steps.detect.outputs.changed == 'true'
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.6'
           extensions: dom, libxml
           coverage: none
 

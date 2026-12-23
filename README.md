@@ -167,7 +167,7 @@ Behavior that intentionally differs from a literal reading of the spec:
 Two GitHub Actions workflows:
 
 - `ci.yml` runs on every push and pull request: `composer validate`, the
-  full quality gate on PHP 8.4 and 8.5, every script in `examples/` (they
+  full quality gate on PHP 8.4, 8.5 and 8.6, every script in `examples/` (they
   double as smoke tests and exit non-zero on unexpected results), and the
   TCK with hard gates (CL2 at 100%, CL3 at 98% minimum).
 - `tck-update.yml` runs monthly (and on manual dispatch). It compares the
