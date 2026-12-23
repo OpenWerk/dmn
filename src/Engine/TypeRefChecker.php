@@ -10,13 +10,17 @@ use OpenWerk\DecisionModelAndNotation\Feel\Evaluator\FeelEvaluator;
 use OpenWerk\DecisionModelAndNotation\Feel\Evaluator\Scope;
 use OpenWerk\DecisionModelAndNotation\Feel\Semantics\Ops;
 use OpenWerk\DecisionModelAndNotation\Feel\Semantics\TypeChecker;
+use OpenWerk\DecisionModelAndNotation\Feel\Value\FeelDate;
+use OpenWerk\DecisionModelAndNotation\Feel\Value\FeelDateTime;
+use OpenWerk\DecisionModelAndNotation\Feel\Value\FeelTime;
 use OpenWerk\DecisionModelAndNotation\Model\Definitions;
 use OpenWerk\DecisionModelAndNotation\Model\ItemDefinition;
 
 /**
  * Checks values against declared typeRefs (decision variables, BKM formal
  * parameters), resolving item definitions and applying FEEL's implicit
- * conversions: a singleton list converts to its element and vice versa.
+ * conversions: a singleton list converts to its element and vice versa, a
+ * date to a date and time.
  *
  * Item definition `allowedValues` are enforced as part of conformance: a
  * value outside the allowed values does not conform to the declared type.
@@ -91,6 +95,13 @@ final class TypeRefChecker
 
         if (TypeChecker::conforms($value, $type, lenientNulls: true)) {
             return $this->satisfiesConstraints($value, $typeRef, 0) ? [$value, true] : [null, false];
+        }
+
+        // date -> date and time (UTC midnight)
+        if ($value instanceof FeelDate && $type->kind === TypeNode::KIND_SIMPLE && $type->name === 'date and time') {
+            $dateTime = FeelDateTime::fromDateAndTime($value, new FeelTime(0, 0, 0, offsetSeconds: 0));
+
+            return $this->satisfiesConstraints($dateTime, $typeRef, 0) ? [$dateTime, true] : [null, false];
         }
 
         // singleton list -> element

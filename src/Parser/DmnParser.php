@@ -473,9 +473,11 @@ final class DmnParser
 
         foreach ($this->childElements($element, 'contextEntry') as $entryElement) {
             $name = null;
+            $typeRef = null;
 
             foreach ($this->childElements($entryElement, 'variable') as $variableElement) {
                 $name = $this->attr($variableElement, 'name');
+                $typeRef = $this->attr($variableElement, 'typeRef');
             }
 
             if ($name !== null) {
@@ -484,7 +486,7 @@ final class DmnParser
                 $this->nameRegistry->add($name);
             }
 
-            $entries[] = [$name, $this->parseExpressionChild($entryElement, $context)];
+            $entries[] = [$name, $this->parseExpressionChild($entryElement, $context), $typeRef];
         }
 
         return new BoxedContext($this->attr($element, 'id'), $entries);
