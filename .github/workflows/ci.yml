@@ -19,6 +19,7 @@ jobs:
         php:
           - '8.4'
           - '8.5'
+          - '8.6'
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -74,7 +75,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.6'
           extensions: dom, libxml
           coverage: none
 
@@ -86,9 +87,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-php8.4-${{ hashFiles('composer.json') }}
+          key: composer-${{ runner.os }}-php8.6-${{ hashFiles('composer.json') }}
           restore-keys: |
-            composer-${{ runner.os }}-php8.4-
+            composer-${{ runner.os }}-php8.6-
 
       - name: Install dependencies
         run: composer install --prefer-dist --no-progress --no-interaction
