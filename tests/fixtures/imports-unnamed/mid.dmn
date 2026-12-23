@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="mid" name="Mid" namespace="urn:unnamed-mid">
+  <import name="" namespace="urn:unnamed-base" importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+  <decision id="personName" name="Person Name">
+    <variable name="Person Name" typeRef="string"/>
+    <informationRequirement><requiredInput href="urn:unnamed-base#person"/></informationRequirement>
+    <literalExpression><text>the person.name</text></literalExpression>
+  </decision>
+</definitions>

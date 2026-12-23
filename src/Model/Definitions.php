@@ -10,6 +10,9 @@ namespace OpenWerk\DecisionModelAndNotation\Model;
  */
 final class Definitions
 {
+    /** NUL cannot occur in XML, so these keys never clash with an import name. */
+    private const string UNNAMED_IMPORT_PREFIX = "\0";
+
     /** @var array<string, Decision> */
     private readonly array $decisionsById;
 
@@ -39,7 +42,8 @@ final class Definitions
      * @param list<KnowledgeSource>        $knowledgeSources
      * @param list<DecisionService>        $decisionServices
      * @param list<Import>                 $imports
-     * @param array<string, Definitions>   $importedModels resolved imports keyed by import name
+     * @param array<string, Definitions>   $importedModels resolved imports keyed by import name,
+     *                                                     unnamed ones by {@see unnamedImportKey()}
      * @param list<Diagram>                $diagrams       DMNDI diagrams — read-only layout metadata
      */
     public function __construct(
@@ -181,6 +185,16 @@ final class Definitions
         }
 
         return null;
+    }
+
+    public static function unnamedImportKey(string $namespace): string
+    {
+        return self::UNNAMED_IMPORT_PREFIX . $namespace;
+    }
+
+    public static function isUnnamedImportKey(string $importName): bool
+    {
+        return str_starts_with($importName, self::UNNAMED_IMPORT_PREFIX);
     }
 
     public function importedModel(string $importName): ?Definitions

@@ -77,6 +77,29 @@ final class TypeRefChecker
     }
 
     /**
+     * The checker of the unnamed import (possibly chained) that defines the type.
+     */
+    private function unnamedImportOwner(string $typeRef): ?self
+    {
+        foreach ($this->definitions->importedModels as $importName => $imported) {
+            if (!Definitions::isUnnamedImportKey((string) $importName)) {
+                continue;
+            }
+
+            $checker = $this->importedChecker((string) $importName);
+            $owner = $imported->itemDefinition($typeRef) === null
+                ? $checker?->unnamedImportOwner($typeRef)
+                : $checker;
+
+            if ($owner !== null) {
+                return $owner;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Checks and coerces a value against a typeRef.
      *
      * @return array{mixed, bool} [possibly-coerced value, conforms]
@@ -140,7 +163,10 @@ final class TypeRefChecker
             return null;
         }
 
-        return $this->definitions->itemDefinition(trim($typeRef))?->functionOutputTypeRef;
+        $typeRef = trim($typeRef);
+        $owner = $this->definitions->itemDefinition($typeRef) === null ? $this->unnamedImportOwner($typeRef) : $this;
+
+        return $owner?->definitions->itemDefinition($typeRef)?->functionOutputTypeRef;
     }
 
     /**
@@ -179,7 +205,7 @@ final class TypeRefChecker
             $dot = strpos($typeRef, '.', $dot + 1);
         }
 
-        return null;
+        return $this->unnamedImportOwner($typeRef)?->resolve($typeRef, $depth + 1);
     }
 
     private function fromItemDefinition(ItemDefinition $definition, int $depth): ?TypeNode
@@ -259,7 +285,7 @@ final class TypeRefChecker
             $dot = strpos($typeRef, '.', $dot + 1);
         }
 
-        return true;
+        return $this->unnamedImportOwner($typeRef)?->satisfiesConstraints($value, $typeRef, $depth + 1) ?? true;
     }
 
     private function definitionConstraints(mixed $value, ItemDefinition $definition, int $depth): bool

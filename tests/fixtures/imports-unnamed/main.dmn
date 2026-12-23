@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="main" name="Main" namespace="urn:unnamed-main">
+  <import name="" namespace="urn:unnamed-base" importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+  <import name="" namespace="urn:unnamed-mid" importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+  <decision id="greeting" name="Greeting">
+    <variable name="Greeting" typeRef="string"/>
+    <informationRequirement><requiredDecision href="urn:unnamed-mid#personName"/></informationRequirement>
+    <knowledgeRequirement><requiredKnowledge href="urn:unnamed-base#greet"/></knowledgeRequirement>
+    <literalExpression><text>Say Hello(Person Name)</text></literalExpression>
+  </decision>
+  <decision id="badGrade" name="Bad Grade">
+    <variable name="Bad Grade" typeRef="tGrade"/>
+    <literalExpression><text>"C"</text></literalExpression>
+  </decision>
+  <decision id="wrongType" name="Wrong Type">
+    <variable name="Wrong Type" typeRef="tGrade"/>
+    <literalExpression><text>1</text></literalExpression>
+  </decision>
+  <decision id="usesShared" name="Uses Shared">
+    <variable name="Uses Shared" typeRef="string"/>
+    <informationRequirement><requiredDecision href="urn:unnamed-base#shared"/></informationRequirement>
+    <literalExpression><text>Shared</text></literalExpression>
+  </decision>
+  <decision id="ownShared" name="Shared">
+    <variable name="Shared" typeRef="string"/>
+    <literalExpression><text>"main"</text></literalExpression>
+  </decision>
+  <decision id="clash" name="Clash">
+    <variable name="Clash" typeRef="string"/>
+    <informationRequirement><requiredDecision href="#ownShared"/></informationRequirement>
+    <informationRequirement><requiredDecision href="urn:unnamed-base#shared"/></informationRequirement>
+    <literalExpression><text>Shared</text></literalExpression>
+  </decision>
+  <businessKnowledgeModel id="politeGreet" name="Polite Hello">
+    <variable name="Polite Hello"/>
+    <encapsulatedLogic>
+      <formalParameter name="who" typeRef="string"/>
+      <literalExpression><text>Say Hello(who) + "!"</text></literalExpression>
+    </encapsulatedLogic>
+    <knowledgeRequirement><requiredKnowledge href="urn:unnamed-base#greet"/></knowledgeRequirement>
+  </businessKnowledgeModel>
+</definitions>
