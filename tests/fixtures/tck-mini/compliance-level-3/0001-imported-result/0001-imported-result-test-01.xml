@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testCases xmlns="http://www.omg.org/spec/DMN/20160719/testcase"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <modelName>0001-imported-result.dmn</modelName>
+  <testCase id="001">
+    <inputNode name="who" namespace="urn:mini-lib"><value xsi:type="xsd:string">Foo</value></inputNode>
+    <resultNode name="Echo" type="decision" namespace="urn:mini-lib">
+      <expected><value xsi:type="xsd:string">Foo</value></expected>
+    </resultNode>
+  </testCase>
+  <testCase id="002">
+    <resultNode name="Echo" type="decision" namespace="urn:nowhere">
+      <expected><value xsi:type="xsd:string">Foo</value></expected>
+    </resultNode>
+  </testCase>
+</testCases>

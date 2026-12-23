@@ -100,7 +100,12 @@ final class TckTestCasesFile
                     $expected = TckValueParser::parseNode($expectedElement);
                 }
 
-                $expectations[] = new TckExpectation($child->getAttribute('name'), $expected);
+                $namespace = $child->getAttribute('namespace');
+                $expectations[] = new TckExpectation(
+                    $child->getAttribute('name'),
+                    $expected,
+                    $namespace === '' ? null : $namespace,
+                );
             }
         }
 

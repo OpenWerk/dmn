@@ -15,6 +15,7 @@ final class TckExpectation
     public function __construct(
         public readonly string $decision,
         public readonly mixed $expected,
+        public readonly ?string $namespace = null,
     ) {
     }
 }

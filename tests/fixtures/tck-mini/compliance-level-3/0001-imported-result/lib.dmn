@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="lib" name="Lib" namespace="urn:mini-lib">
+  <inputData id="who" name="who"><variable name="who" typeRef="string"/></inputData>
+  <decision id="echo" name="Echo">
+    <variable name="Echo" typeRef="string"/>
+    <informationRequirement><requiredInput href="#who"/></informationRequirement>
+    <literalExpression><text>who</text></literalExpression>
+  </decision>
+</definitions>
