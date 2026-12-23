@@ -6,6 +6,7 @@ namespace OpenWerk\DecisionModelAndNotation\Tests\Engine;
 
 use OpenWerk\DecisionModelAndNotation\Dmn;
 use OpenWerk\DecisionModelAndNotation\DmnModel;
+use OpenWerk\DecisionModelAndNotation\Exception\UnknownDecisionException;
 use OpenWerk\DecisionModelAndNotation\Tests\Support\ValueAssertions;
 use PHPUnit\Framework\TestCase;
 
@@ -121,5 +122,50 @@ final class BkmInvocationTest extends TestCase
 
         self::assertNull($result->feelValue());
         self::assertNotEmpty($result->diagnostics());
+    }
+
+    public function testInvokesBkmDirectlyByNameOrId(): void
+    {
+        foreach (['apply tax', 'taxBkm'] as $nameOrId) {
+            $result = $this->model()->evaluateKnowledgeModel($nameOrId, ['amount' => 100, 'rate' => 0.19]);
+
+            self::assertFalse($result->hasErrors());
+            self::assertSame('119', self::str($result->feelValue()));
+        }
+    }
+
+    public function testDirectInvocationReportsBadArguments(): void
+    {
+        $result = $this->model()->evaluateKnowledgeModel('apply tax', ['amount' => 'a lot', 'rate' => 0.19]);
+
+        self::assertNull($result->feelValue());
+        self::assertTrue($result->hasErrors());
+
+        $result = $this->model()->evaluateKnowledgeModel('apply tax', ['amount' => 100]);
+
+        self::assertNull($result->feelValue());
+        self::assertStringContainsString("parameter 'rate' was not supplied", $result->diagnostics()[0]->message);
+    }
+
+    public function testDirectInvocationOfUnknownBkmThrows(): void
+    {
+        $this->expectException(UnknownDecisionException::class);
+
+        $this->model()->evaluateKnowledgeModel('nope');
+    }
+
+    public function testDirectInvocationWithoutLogicYieldsError(): void
+    {
+        $xml = <<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="t" name="T" namespace="urn:t">
+              <businessKnowledgeModel id="emptyBkm" name="helper"/>
+            </definitions>
+            XML;
+
+        $result = Dmn::fromString($xml)->evaluateKnowledgeModel('helper');
+
+        self::assertNull($result->feelValue());
+        self::assertTrue($result->hasErrors());
     }
 }

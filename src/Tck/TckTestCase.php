@@ -14,7 +14,7 @@ final class TckTestCase
      * @param list<TckExpectation>                $expectations
      * @param array<string, array<string, mixed>> $namespacedInputs values for input nodes that carry a
      *                                                              model namespace (imported input data)
-     * @param ?string                             $invocableName    decision service (or decision) to invoke
+     * @param ?string                             $invocableName    decision service, decision or BKM to invoke
      *                                                              directly instead of the result nodes
      */
     public function __construct(

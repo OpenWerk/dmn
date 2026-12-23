@@ -153,6 +153,56 @@ final class EvaluationRun
         return new EvaluationResult($service->name, $value, $this->diagnostics->all(), $this->collectMatchedRules());
     }
 
+    public function runKnowledgeModel(BusinessKnowledgeModel $knowledgeModel): EvaluationResult
+    {
+        $value = $this->diagnostics->withDecision(
+            $knowledgeModel->name,
+            fn(): mixed => $this->invokeKnowledgeModel($knowledgeModel),
+        );
+
+        return new EvaluationResult(
+            $knowledgeModel->name,
+            $value,
+            $this->diagnostics->all(),
+            $this->collectMatchedRules(),
+        );
+    }
+
+    private function invokeKnowledgeModel(BusinessKnowledgeModel $knowledgeModel): mixed
+    {
+        $function = $this->knowledgeFunction($knowledgeModel, []);
+
+        if ($function === null) {
+            $this->diagnostics->error(
+                Diagnostic::DECISION_NO_EXPRESSION,
+                sprintf('business knowledge model %s has no evaluable logic', var_export($knowledgeModel->name, true)),
+            );
+
+            return null;
+        }
+
+        $arguments = [];
+
+        foreach ($function->parameterNames as $name) {
+            if (!\array_key_exists($name, $this->inputs)) {
+                $this->diagnostics->warning(
+                    Diagnostic::DECISION_MISSING_INPUT,
+                    sprintf('parameter %s was not supplied; it evaluates to null', var_export($name, true)),
+                );
+            }
+
+            $arguments[] = $this->inputs[$name] ?? null;
+        }
+
+        try {
+            return $function->invoke($arguments);
+        } catch (FeelError $error) {
+            $this->diagnostics->error(Diagnostic::FEEL_ERROR, $error->getMessage());
+
+            return null;
+        }
+    }
+
     /**
      * This run's matched rules plus those of its import child runs, the
      * latter qualified by their import name ("hr.Seniority Level") — the
@@ -882,14 +932,19 @@ final class EvaluationRun
                     ),
                 );
 
-                if ($body instanceof LiteralExpression && $body->typeRef !== null) {
-                    [$result, $conforms] = $checker->coerce($result, $body->typeRef);
+                $resultTypeRefs = [
+                    $body instanceof LiteralExpression ? $body->typeRef : null,
+                    $checker->functionOutputTypeRef($knowledgeModel->variable?->typeRef),
+                ];
+
+                foreach ($resultTypeRefs as $typeRef) {
+                    [$result, $conforms] = $checker->coerce($result, $typeRef);
 
                     if (!$conforms) {
                         throw new FeelError(sprintf(
                             '%s(): result does not conform to its declared type %s',
                             $knowledgeModel->name,
-                            var_export($body->typeRef, true),
+                            var_export($typeRef, true),
                         ));
                     }
                 }

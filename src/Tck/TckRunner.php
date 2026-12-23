@@ -126,7 +126,16 @@ final class TckRunner
 
         foreach ($testCase->expectations as $expectation) {
             try {
-                if ($testCase->invocableName !== null) {
+                if (
+                    $testCase->invocableName !== null
+                    && $model->definitions()->knowledgeModel($testCase->invocableName) !== null
+                ) {
+                    $result = $model->evaluateKnowledgeModel(
+                        $testCase->invocableName,
+                        $testCase->inputs,
+                        $testCase->namespacedInputs,
+                    );
+                } elseif ($testCase->invocableName !== null) {
                     // Direct invocation: the result node names the service
                     // itself or one of its output decisions.
                     try {

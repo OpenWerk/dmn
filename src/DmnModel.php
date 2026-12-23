@@ -231,6 +231,39 @@ final class DmnModel
     }
 
     /**
+     * Invokes a business knowledge model (looked up by name, then by id).
+     *
+     * @param array<string, mixed>                $arguments      values keyed by parameter name
+     * @param array<string, array<string, mixed>> $importedInputs see {@see evaluateDecision()}
+     * @param ?\DateTimeImmutable                 $now            see {@see evaluateDecision()}
+     */
+    public function evaluateKnowledgeModel(
+        string $knowledgeModelNameOrId,
+        array $arguments = [],
+        array $importedInputs = [],
+        ?\DateTimeImmutable $now = null,
+    ): EvaluationResult {
+        $knowledgeModel = $this->definitions->knowledgeModel($knowledgeModelNameOrId);
+
+        if ($knowledgeModel === null) {
+            throw new UnknownDecisionException(sprintf(
+                'unknown business knowledge model %s',
+                var_export($knowledgeModelNameOrId, true),
+            ));
+        }
+
+        $run = new EvaluationRun(
+            $this->definitions,
+            self::toFeelInputs($arguments),
+            null,
+            self::toNamespacedFeelInputs($importedInputs),
+            $now,
+        );
+
+        return $run->runKnowledgeModel($knowledgeModel);
+    }
+
+    /**
      * @param array<string, mixed> $inputs
      *
      * @return array<string, mixed>

@@ -130,6 +130,20 @@ final class Definitions
         return $this->knowledgeModelsById[$id] ?? null;
     }
 
+    /**
+     * Looks a business knowledge model up by name first, then by id.
+     */
+    public function knowledgeModel(string $nameOrId): ?BusinessKnowledgeModel
+    {
+        foreach ($this->businessKnowledgeModels as $model) {
+            if ($model->name === $nameOrId) {
+                return $model;
+            }
+        }
+
+        return $this->knowledgeModelById($nameOrId);
+    }
+
     public function itemDefinition(string $name): ?ItemDefinition
     {
         return $this->itemDefinitionsByName[$name] ?? null;
