@@ -44,6 +44,17 @@ final class TckRunnerTest extends TestCase
         self::assertSame('compliance-level-2/0002-broken', $find(CaseOutcome::Error)->suite);
     }
 
+    public function testResultNodesResolveInImportedModels(): void
+    {
+        $report = (new TckRunner())->run(self::MINI_CORPUS, ['compliance-level-3']);
+
+        self::assertSame(
+            [CaseOutcome::Success, CaseOutcome::Error],
+            array_map(static fn(CaseResult $result): CaseOutcome => $result->outcome, $report->results),
+        );
+        self::assertStringContainsString('urn:nowhere', $report->results[1]->details[0]);
+    }
+
     public function testSuiteFilterLimitsExecution(): void
     {
         $report = (new TckRunner())->run(self::MINI_CORPUS, ['compliance-level-2'], '0001-*');

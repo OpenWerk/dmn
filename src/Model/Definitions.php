@@ -151,6 +151,24 @@ final class Definitions
         return array_map(static fn(Decision $decision): string => $decision->name, $this->decisions);
     }
 
+    /**
+     * Searches transitively, unlike {@see importedModel()}.
+     */
+    public function importedModelByNamespace(string $namespace): ?self
+    {
+        foreach ($this->importedModels as $imported) {
+            $found = $imported->namespace === $namespace
+                ? $imported
+                : $imported->importedModelByNamespace($namespace);
+
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
     public function importedModel(string $importName): ?Definitions
     {
         return $this->importedModels[$importName] ?? null;

@@ -143,17 +143,19 @@ final class TckRunner
                         );
                     }
                 } else {
+                    [$target, $inputs] = self::resultNodeTarget($model, $testCase, $expectation);
+
                     try {
-                        $result = $model->evaluateDecision(
+                        $result = $target->evaluateDecision(
                             $expectation->decision,
-                            $testCase->inputs,
+                            $inputs,
                             $testCase->namespacedInputs,
                         );
                     } catch (\OpenWerk\DecisionModelAndNotation\Exception\UnknownDecisionException) {
                         // result nodes may reference decision services by name
-                        $result = $model->evaluateService(
+                        $result = $target->evaluateService(
                             $expectation->decision,
-                            $testCase->inputs,
+                            $inputs,
                             $testCase->namespacedInputs,
                         );
                     }
@@ -199,5 +201,30 @@ final class TckRunner
             $details,
             $testFileBase,
         );
+    }
+
+    /**
+     * The model a result node belongs to, with the inputs for that model.
+     *
+     * @return array{DmnModel, array<string, mixed>}
+     */
+    private static function resultNodeTarget(DmnModel $model, TckTestCase $testCase, TckExpectation $expectation): array
+    {
+        $namespace = $expectation->namespace;
+
+        if ($namespace === null || $namespace === $model->definitions()->namespace) {
+            return [$model, $testCase->inputs];
+        }
+
+        $imported = $model->definitions()->importedModelByNamespace($namespace);
+
+        if ($imported === null) {
+            throw new TckFormatException(sprintf(
+                'result node namespace %s is not an imported model',
+                var_export($namespace, true),
+            ));
+        }
+
+        return [new DmnModel($imported), $testCase->namespacedInputs[$namespace] ?? []];
     }
 }
