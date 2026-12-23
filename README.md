@@ -76,7 +76,8 @@ $model->evaluateDecision('Late Fee', $inputs, now: new DateTimeImmutable('2026-0
 // Imports: models can import other models, resolved by namespace against
 // sibling .dmn files (or a custom ImportResolver). References chain
 // through import levels ("mid.lib.Base Level"), and inputs for imported
-// models are keyed by namespace.
+// models are keyed by namespace. Elements of an import with an empty name
+// need no prefix.
 $model->evaluateDecision('Christmas Bonus',
     ['monthly salary' => 3800],
     importedInputs: ['https://openwerk.example/dmn/seniority' => ['years of service' => 17]],

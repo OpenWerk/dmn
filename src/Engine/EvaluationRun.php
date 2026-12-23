@@ -221,7 +221,9 @@ final class EvaluationRun
 
             foreach ($run->collectMatchedRules() as $rule) {
                 $matched[] = new MatchedRule(
-                    $importName . '.' . $rule->decision,
+                    Definitions::isUnnamedImportKey((string) $importName)
+                        ? $rule->decision
+                        : $importName . '.' . $rule->decision,
                     $rule->ruleIndex,
                     $rule->ruleId,
                     $rule->tableId,
@@ -641,9 +643,12 @@ final class EvaluationRun
         }
 
         // Imported requirements group under their import name, which acts as
-        // a context in FEEL ("myimport.Say Hello(...)").
-        foreach ($importContexts as $importName => $context) {
-            $bindings[$importName] = $context;
+        // a context in FEEL ("myimport.Say Hello(...)"). Elements of unnamed
+        // imports bind directly, but never replace own ones.
+        foreach ($importContexts as $name => $value) {
+            if (!\array_key_exists($name, $bindings) || $this->definitions->importedModel($name) !== null) {
+                $bindings[$name] = $value;
+            }
         }
 
         return $this->rootScope->child($bindings);
@@ -653,10 +658,10 @@ final class EvaluationRun
      * Resolves one namespace-qualified requirement (`namespace#id`) and adds
      * its value under every import-name path that reaches that namespace —
      * directly ("hr") or chained through further import levels ("hr.base"),
-     * nesting one context per level.
+     * nesting one context per level (none for unnamed imports).
      *
      * @param 'decision'|'inputData'|'knowledge'   $kind
-     * @param array<string, array<string, mixed>>  $importContexts
+     * @param array<string, mixed>                 $importContexts
      */
     private function bindImported(string $ref, string $kind, array &$importContexts, string $forDecision): void
     {
@@ -731,7 +736,10 @@ final class EvaluationRun
                         sprintf(
                             'requirement %s does not resolve inside import %s',
                             var_export($ref, true),
-                            var_export(implode('.', $path), true),
+                            var_export(implode('.', array_filter(
+                                $path,
+                                static fn(string $segment): bool => !Definitions::isUnnamedImportKey($segment),
+                            )), true),
                         ),
                     );
                 });
@@ -779,8 +787,8 @@ final class EvaluationRun
      * one context level per path segment ("hr.base" -> ['hr' => ['base' =>
      * ...]]).
      *
-     * @param array<string, array<string, mixed>> $importContexts
-     * @param non-empty-list<string>              $path
+     * @param array<string, mixed>   $importContexts
+     * @param non-empty-list<string> $path
      *
      * @return array<string, mixed>
      */
@@ -789,6 +797,10 @@ final class EvaluationRun
         $cursor = &$importContexts;
 
         foreach ($path as $segment) {
+            if (Definitions::isUnnamedImportKey($segment)) {
+                continue;
+            }
+
             if (!isset($cursor[$segment]) || !\is_array($cursor[$segment])) {
                 $cursor[$segment] = [];
             }
@@ -853,6 +865,7 @@ final class EvaluationRun
 
         $functions = [];
         $importedFunctions = [];
+        $unnamedFunctions = [];
 
         foreach ($knowledgeModel->requiredKnowledge as $ref) {
             if (str_contains($ref, '#')) {
@@ -863,7 +876,13 @@ final class EvaluationRun
                     $required = $run?->definitions->knowledgeModelById(substr($ref, $hash + 1));
                     $function = $required === null ? null : $run->knowledgeFunction($required, []);
 
-                    if ($required !== null && $function !== null) {
+                    if ($required === null || $function === null) {
+                        continue;
+                    }
+
+                    if (Definitions::isUnnamedImportKey($importName)) {
+                        $unnamedFunctions[$required->resultName()] = $function;
+                    } else {
                         $importedFunctions[$importName][$required->resultName()] = $function;
                     }
                 }
@@ -879,6 +898,7 @@ final class EvaluationRun
             }
         }
 
+        $functions += $unnamedFunctions;
         $parameterTypes = [];
 
         foreach ($knowledgeModel->logic->parameters as $parameter) {

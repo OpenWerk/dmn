@@ -273,7 +273,7 @@ final class DmnParser
         $seen = [];
 
         foreach ($this->importedModels as $importName => $imported) {
-            $registry->add((string) $importName);
+            self::registerImportName($registry, (string) $importName);
             self::registerImportedNames($registry, $imported, $seen);
         }
 
@@ -310,8 +310,15 @@ final class DmnParser
         }
 
         foreach ($imported->importedModels as $importName => $nested) {
-            $registry->add((string) $importName);
+            self::registerImportName($registry, (string) $importName);
             self::registerImportedNames($registry, $nested, $seen);
+        }
+    }
+
+    private static function registerImportName(NameRegistry $registry, string $importName): void
+    {
+        if (!Definitions::isUnnamedImportKey($importName)) {
+            $registry->add($importName);
         }
     }
 
@@ -986,23 +993,13 @@ final class DmnParser
                 continue;
             }
 
-            if ($import->name === null || $import->name === '') {
-                $this->message(
-                    Severity::Warning,
-                    'an unnamed model import cannot be referenced; skipping it',
-                    $element,
-                );
-
-                continue;
-            }
-
             if ($this->importResolver === null) {
                 $this->message(
                     Severity::Warning,
                     sprintf(
                         'import %s is not resolved: parsing from a string has no import resolver'
                         . ' (use Dmn::fromFile() or pass an ImportResolver)',
-                        var_export($import->name, true),
+                        var_export((string) $import->name, true),
                     ),
                     $element,
                 );
@@ -1023,7 +1020,7 @@ final class DmnParser
                         'imported model with namespace %s was not found; '
                         . 'references into import %s will not resolve',
                         var_export($import->namespace, true),
-                        var_export($import->name, true),
+                        var_export((string) $import->name, true),
                     ),
                     $element,
                 );
@@ -1031,7 +1028,10 @@ final class DmnParser
                 continue;
             }
 
-            $importedModels[$import->name] = $resolved;
+            $key = $import->name === null || $import->name === ''
+                ? Definitions::unnamedImportKey($import->namespace)
+                : $import->name;
+            $importedModels[$key] = $resolved;
         }
 
         return [$imports, $importedModels];

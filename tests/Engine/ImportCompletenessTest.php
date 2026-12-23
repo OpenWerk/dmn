@@ -7,6 +7,7 @@ namespace OpenWerk\DecisionModelAndNotation\Tests\Engine;
 use Brick\Math\BigDecimal;
 use OpenWerk\DecisionModelAndNotation\Diagnostics\Severity;
 use OpenWerk\DecisionModelAndNotation\Dmn;
+use OpenWerk\DecisionModelAndNotation\Parser\DirectoryImportResolver;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -107,5 +108,28 @@ final class ImportCompletenessTest extends TestCase
 
         self::assertCount(1, $skipped);
         self::assertFalse($model->hasValidationErrors());
+    }
+
+    public function testImportNameWinsOverAnOwnElementOfTheSameName(): void
+    {
+        $xml = <<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="t" name="T" namespace="urn:t">
+              <import name="lib" namespace="urn:import-base"
+                      importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+              <inputData id="libInput" name="lib"><variable name="lib" typeRef="string"/></inputData>
+              <decision id="d" name="D">
+                <informationRequirement><requiredInput href="#libInput"/></informationRequirement>
+                <informationRequirement><requiredInput href="urn:import-base#pointsInput"/></informationRequirement>
+                <literalExpression><text>lib.points</text></literalExpression>
+              </decision>
+            </definitions>
+            XML;
+
+        $result = Dmn::fromString($xml, new DirectoryImportResolver(self::IMPORTS))
+            ->evaluateDecision('D', ['lib' => 'own'], ['urn:import-base' => ['points' => 7]]);
+
+        self::assertFalse($result->hasErrors());
+        self::assertEquals('7', $result->value());
     }
 }
