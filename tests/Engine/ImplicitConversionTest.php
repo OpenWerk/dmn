@@ -19,6 +19,7 @@ final class ImplicitConversionTest extends TestCase
             <?xml version="1.0" encoding="UTF-8"?>
             <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="c" name="C" namespace="urn:c">
               <itemDefinition id="numbers" name="numbers" isCollection="true"><typeRef>number</typeRef></itemDefinition>
+              <itemDefinition id="toNumbers" name="toNumbers"><functionItem outputTypeRef="numbers"/></itemDefinition>
               <decision id="d1" name="Date To Date Time">
                 <variable name="Date To Date Time" typeRef="date and time"/>
                 <literalExpression><text>date(2000, 1, 2)</text></literalExpression>
@@ -52,6 +53,24 @@ final class ImplicitConversionTest extends TestCase
                   </contextEntry>
                 </context>
               </decision>
+              <decision id="d5" name="Calls Double">
+                <variable name="Calls Double"/>
+                <knowledgeRequirement><requiredKnowledge href="#b1"/></knowledgeRequirement>
+                <literalExpression><text>string(Double(21))</text></literalExpression>
+              </decision>
+              <businessKnowledgeModel id="b1" name="Double">
+                <variable name="Double" typeRef="toNumbers"/>
+                <encapsulatedLogic>
+                  <formalParameter name="n" typeRef="number"/>
+                  <literalExpression typeRef="number"><text>n * 2</text></literalExpression>
+                </encapsulatedLogic>
+              </businessKnowledgeModel>
+              <businessKnowledgeModel id="b2" name="Broken">
+                <variable name="Broken" typeRef="toNumbers"/>
+                <encapsulatedLogic>
+                  <literalExpression><text>"x"</text></literalExpression>
+                </encapsulatedLogic>
+              </businessKnowledgeModel>
             </definitions>
             XML);
     }
@@ -84,6 +103,24 @@ final class ImplicitConversionTest extends TestCase
         $result = self::model()->evaluateDecision('Bad Entry');
 
         self::assertSame(['n' => null], $result->value());
+        self::assertTrue($result->hasErrors());
+    }
+
+    public function testKnowledgeModelResultConvertsToItsFunctionOutputType(): void
+    {
+        $value = self::model()->evaluateKnowledgeModel('Double', ['n' => 21])->value();
+
+        self::assertIsArray($value);
+        self::assertCount(1, $value);
+        self::assertEquals('42', $value[0]);
+        self::assertSame('[42]', self::model()->evaluateDecision('Calls Double')->value());
+    }
+
+    public function testNonConformingKnowledgeModelResultYieldsNullWithDiagnostic(): void
+    {
+        $result = self::model()->evaluateKnowledgeModel('Broken');
+
+        self::assertNull($result->value());
         self::assertTrue($result->hasErrors());
     }
 }

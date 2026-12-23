@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="main" name="Main" namespace="urn:mini-main">
   <import name="lib" namespace="urn:mini-lib" importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+  <businessKnowledgeModel id="twice" name="Twice">
+    <encapsulatedLogic>
+      <formalParameter name="n" typeRef="number"/>
+      <literalExpression><text>n * 2</text></literalExpression>
+    </encapsulatedLogic>
+  </businessKnowledgeModel>
 </definitions>

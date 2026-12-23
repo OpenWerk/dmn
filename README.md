@@ -61,6 +61,9 @@ $model->invocables();                  // decisions, BKMs, decision services,
 $result->matchedRulesByDecision();     // audit trail grouped per decision
 $result->matchedRulesFor('Fee');       // one decision's hits, by name
 
+// Business knowledge models can be invoked directly, arguments by name.
+$model->evaluateKnowledgeModel('PMT', ['amount' => 1000, 'rate' => 0.05, 'term' => 12]);
+
 // Caching: models are immutable value objects. Parse once, serialize into
 // any byte store, unserialize on the hot path.
 $cache->set('fees', serialize(Dmn::fromFile('fees.dmn')));
