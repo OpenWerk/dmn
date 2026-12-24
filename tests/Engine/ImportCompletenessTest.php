@@ -132,4 +132,40 @@ final class ImportCompletenessTest extends TestCase
         self::assertFalse($result->hasErrors());
         self::assertEquals('7', $result->value());
     }
+
+    public function testDecisionServicesOutputImportedDecisions(): void
+    {
+        $xml = <<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" id="t" name="T" namespace="urn:t">
+              <import name="lib" namespace="urn:import-base"
+                      importType="https://www.omg.org/spec/DMN/20230324/MODEL/"/>
+              <decision id="own" name="Own"><literalExpression><text>"own"</text></literalExpression></decision>
+              <decisionService id="both" name="Both">
+                <outputDecision href="urn:import-base#baseLevel"/>
+                <outputDecision href="#own"/>
+              </decisionService>
+              <decisionService id="single" name="Single">
+                <outputDecision href="urn:import-base#baseLevel"/>
+              </decisionService>
+              <decisionService id="missing" name="Missing">
+                <outputDecision href="urn:import-base#nope"/>
+              </decisionService>
+            </definitions>
+            XML;
+
+        $model = Dmn::fromString($xml, new DirectoryImportResolver(self::IMPORTS));
+        $inputs = ['urn:import-base' => ['points' => 7]];
+
+        $both = $model->evaluateService('Both', [], $inputs);
+        self::assertFalse($both->hasErrors());
+        self::assertEquals(['lib.Base Level' => '2', 'Own' => 'own'], $both->value());
+        self::assertSame(['lib.Base Level'], array_keys($both->matchedRulesByDecision()));
+
+        self::assertEquals('2', $model->evaluateService('Single', [], $inputs)->value());
+
+        $missing = $model->evaluateService('Missing', [], $inputs);
+        self::assertNull($missing->value());
+        self::assertTrue($missing->hasErrors());
+    }
 }
