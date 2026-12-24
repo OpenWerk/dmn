@@ -65,9 +65,11 @@ $result->matchedRulesFor('Fee');       // one decision's hits, by name
 $model->evaluateKnowledgeModel('PMT', ['amount' => 1000, 'rate' => 0.05, 'term' => 12]);
 
 // Caching: models are immutable value objects. Parse once, serialize into
-// any byte store, unserialize on the hot path.
-$cache->set('fees', serialize(Dmn::fromFile('fees.dmn')));
-$model = unserialize($cache->get('fees'));
+// any byte store, unserialize on the hot path. Put the package reference in
+// the key, so an upgrade re-parses your models.
+$key = 'fees-' . \Composer\InstalledVersions::getReference('openwerk/dmn');
+$cache->set($key, serialize(Dmn::fromFile('fees.dmn')));
+$model = unserialize($cache->get($key));
 
 // Reproducible time: now() and today() pin to one instant per evaluation,
 // and the instant is injectable. Good for tests.
@@ -95,21 +97,21 @@ evaluation.
 
 The [DMN TCK](https://github.com/dmn-tck/tck) is the industry test suite
 for DMN engines ([results site](https://dmn-tck.github.io/tck/)). Its
-corpus currently holds 3391 executable cases across two compliance levels.
+corpus currently holds 3439 executable cases across two compliance levels.
 This engine runs all of them in CI on every build, pinned to a fixed
 corpus revision:
 
 | Level | Cases | Pass | Rate |
 |---|---|---|---|
 | CL2 (decision tables + S-FEEL) | 116 | 116 | 100% |
-| CL3 (full FEEL) | 3275 | 3265 | 99.7% |
-| Total | 3391 | 3381 | 99.7% |
+| CL3 (full FEEL) | 3323 | 3313 | 99.7% |
+| Total | 3439 | 3429 | 99.7% |
 
 The ten cases that do not pass are all in one suite,
 `0076-feel-external-java`: FEEL functions defined as external Java or PMML
 bindings. A pure PHP engine has nothing to bind them to, so this is a
-deliberate non-goal; the cases run and report as errors rather than being
-skipped.
+deliberate non-goal. The cases are not skipped: each one runs, evaluates
+to null and counts as a failure.
 
 To reproduce the numbers on your machine:
 
