@@ -309,6 +309,13 @@ final class EvaluationRun
         $outputs = [];
 
         foreach ($service->outputDecisions as $ref) {
+            $imported = str_contains($ref, '#') ? $run->importedOutputs($ref) : [];
+
+            if ($imported !== []) {
+                $outputs = [...$outputs, ...$imported];
+                continue;
+            }
+
             $decision = $this->definitions->decisionById($ref);
 
             if ($decision === null) {
@@ -361,6 +368,27 @@ final class EvaluationRun
         }
 
         return $value;
+    }
+
+    /**
+     * @return array<string, mixed> values keyed by qualified name ("hr.Level")
+     */
+    private function importedOutputs(string $ref): array
+    {
+        $hash = (int) strrpos($ref, '#');
+        $outputs = [];
+
+        foreach (self::importPaths(substr($ref, 0, $hash), $this->definitions, []) as $path) {
+            $run = $this->importRunAt($path);
+            $decision = $run?->definitions->decisionById(substr($ref, $hash + 1));
+
+            if ($run !== null && $decision !== null) {
+                $name = implode('.', [...self::importPrefix($path), $decision->resultName()]);
+                $outputs[$name] = $run->evaluateDecision($decision);
+            }
+        }
+
+        return $outputs;
     }
 
     /**
@@ -682,11 +710,7 @@ final class EvaluationRun
         }
 
         foreach ($paths as $path) {
-            $run = $this;
-
-            foreach ($path as $segment) {
-                $run = $run?->importRun($segment);
-            }
+            $run = $this->importRunAt($path);
 
             if ($run === null) {
                 continue;
@@ -736,10 +760,7 @@ final class EvaluationRun
                         sprintf(
                             'requirement %s does not resolve inside import %s',
                             var_export($ref, true),
-                            var_export(implode('.', array_filter(
-                                $path,
-                                static fn(string $segment): bool => !Definitions::isUnnamedImportKey($segment),
-                            )), true),
+                            var_export(implode('.', self::importPrefix($path)), true),
                         ),
                     );
                 });
@@ -780,6 +801,35 @@ final class EvaluationRun
         }
 
         return $paths;
+    }
+
+    /**
+     * @param non-empty-list<string> $path
+     */
+    private function importRunAt(array $path): ?self
+    {
+        $run = $this;
+
+        foreach ($path as $segment) {
+            $run = $run?->importRun($segment);
+        }
+
+        return $run;
+    }
+
+    /**
+     * The import names of a path; unnamed imports have none.
+     *
+     * @param non-empty-list<string> $path
+     *
+     * @return list<string>
+     */
+    private static function importPrefix(array $path): array
+    {
+        return array_values(array_filter(
+            $path,
+            static fn(string $segment): bool => !Definitions::isUnnamedImportKey($segment),
+        ));
     }
 
     /**
